@@ -6,9 +6,9 @@ enum WeekSelection: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var label: String {
         switch self {
-        case .last: return "Last week"
-        case .this: return "This week"
-        case .next: return "Next week"
+        case .last: return "Previous"
+        case .this: return "Current"
+        case .next: return "Next"
         }
     }
 }
