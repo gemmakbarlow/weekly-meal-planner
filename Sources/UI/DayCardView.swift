@@ -163,22 +163,30 @@ struct DayCardView: View {
 
     private func quickActionView(title: String, note: String?, systemImage: String,
                                  linkLabel: String, openAction: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(title, systemImage: systemImage)
-                .font(.body.weight(.medium))
-                .foregroundStyle(Theme.primaryText)
-            if let note, !note.isEmpty {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondaryText)
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(title, systemImage: systemImage)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Theme.primaryText)
+                if let note, !note.isEmpty {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
+                }
             }
+            Spacer(minLength: 8)
             Button(action: openAction) {
-                Label(linkLabel, systemImage: "arrow.up.right.square")
-                    .font(.caption)
+                HStack(spacing: 4) {
+                    Text(linkLabel)
+                    Image(systemName: "arrow.up.right")
+                }
+                .font(.caption.weight(.semibold))
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.accent)
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            .controlSize(.small)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func apply(_ payload: MealDragPayload) {
