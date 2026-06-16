@@ -32,7 +32,7 @@ struct WeekPlannerView: View {
                     .padding(.bottom, 8)
             }
             .background(Theme.background)
-            .navigationTitle("Dinner Plan")
+            .navigationTitle("Dinner Plans")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
