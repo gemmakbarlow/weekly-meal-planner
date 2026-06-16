@@ -104,7 +104,9 @@ struct DayCardView: View {
     @ViewBuilder
     private func header(fullWidth: Bool) -> some View {
         let stack = VStack(alignment: .leading, spacing: 2) {
-            Text(weekday.label)
+            // Empty cells (full width) show the full name; cells with content use the
+            // compact label so the narrow column leaves room for the meal/quick action.
+            Text(fullWidth ? weekday.label : weekday.shortLabel)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.primaryText)
             Text(dateLabel)
@@ -114,7 +116,7 @@ struct DayCardView: View {
         if fullWidth {
             stack.frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            stack.frame(width: 132, alignment: .leading)
+            stack.frame(width: 68, alignment: .leading)
         }
     }
 
@@ -131,11 +133,11 @@ struct DayCardView: View {
 
         case let .takeout(note):
             quickActionView(title: "Takeout", note: note, systemImage: "bag.fill",
-                            linkLabel: "Open Seamless") { launcher.open(.seamless) }
+                            linkLabel: "Seamless") { launcher.open(.seamless) }
 
         case let .diningOut(note):
             quickActionView(title: "Restaurant", note: note, systemImage: "fork.knife",
-                            linkLabel: "Open Resy") { launcher.open(.resy) }
+                            linkLabel: "Resy") { launcher.open(.resy) }
         }
     }
 
@@ -169,6 +171,7 @@ struct DayCardView: View {
                 Label(title, systemImage: systemImage)
                     .font(.title3.weight(.medium))
                     .foregroundStyle(Theme.primaryText)
+                    .lineLimit(1)
                 if let note, !note.isEmpty {
                     Text(note)
                         .font(.subheadline)
@@ -182,6 +185,8 @@ struct DayCardView: View {
                     Image(systemName: "arrow.up.right")
                 }
                 .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
             }
             .buttonStyle(.borderedProminent)
             .tint(Theme.accent)
