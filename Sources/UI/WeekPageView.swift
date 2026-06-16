@@ -16,6 +16,7 @@ struct WeekPageView: View {
                 DayCardView(
                     day: day,
                     dateLabel: dateLabel(for: day.weekday),
+                    isEditable: viewModel.isEditable(weekIndex: weekIndex),
                     viewModel: viewModel,
                     launcher: launcher,
                     presentEditor: presentEditor

@@ -5,6 +5,9 @@ import SwiftUI
 struct DayCardView: View {
     let day: DayPlan
     let dateLabel: String
+    /// When false (last week), the row is a read-only archive: no edit/clear/quick-action/
+    /// drag, only a Copy action on meals.
+    let isEditable: Bool
     @Bindable var viewModel: WeekPlannerViewModel
     let launcher: DeepLinkLauncher
     /// Ask the parent to present the editor sheet for this weekday with an optional meal.
@@ -15,7 +18,17 @@ struct DayCardView: View {
     private var weekday: Weekday { day.weekday }
     private var rowMinHeight: CGFloat { day.content.meal != nil ? 88 : 56 }
 
+    @ViewBuilder
     var body: some View {
+        if isEditable {
+            editableCard
+        } else {
+            readOnlyCard
+        }
+    }
+
+    /// Editable week: drag source, drop target, and edit/clear/quick-action swipes.
+    private var editableCard: some View {
         draggableCard
             .dropDestination(for: MealDragPayload.self) { payloads, _ in
                 guard let payload = payloads.first else { return false }
@@ -47,6 +60,19 @@ struct DayCardView: View {
             }
     }
 
+    /// Read-only week (last week): no edit/drag; meals expose a Copy-to-this-week action.
+    private var readOnlyCard: some View {
+        card
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                if let meal = day.content.meal {
+                    Button { viewModel.copyToThisWeekTray(meal) } label: {
+                        Label("Copy", systemImage: "doc.on.doc")
+                    }
+                    .tint(Theme.accent)
+                }
+            }
+    }
+
     /// The styled card, made draggable only when it holds a meal.
     @ViewBuilder
     private var draggableCard: some View {
@@ -73,7 +99,7 @@ struct DayCardView: View {
         )
         .contentShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius))
         .onTapGesture {
-            if day.content.meal != nil || day.content.isEmpty {
+            if isEditable, day.content.meal != nil || day.content.isEmpty {
                 presentEditor(weekday, day.content.meal)
             }
         }
@@ -95,12 +121,18 @@ struct DayCardView: View {
     private var content: some View {
         switch day.content {
         case .empty:
-            HStack(spacing: 4) {
-                Text("Add")
-                Image(systemName: "plus")
+            if isEditable {
+                HStack(spacing: 4) {
+                    Text("Add")
+                    Image(systemName: "plus")
+                }
+                .font(.subheadline)
+                .foregroundStyle(Theme.accent)
+            } else {
+                Text("—")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
             }
-            .font(.subheadline)
-            .foregroundStyle(Theme.accent)
 
         case let .meal(meal):
             mealView(meal)

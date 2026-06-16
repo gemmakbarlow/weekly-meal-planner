@@ -38,6 +38,20 @@ final class WeekPlannerViewModel {
         provider.date(of: weekday, inWeekStarting: weekStart)
     }
 
+    /// Whether the given week may be edited. Last week is a read-only archive.
+    func isEditable(weekIndex: Int) -> Bool {
+        weekIndex != WeekSelection.last.rawValue
+    }
+
+    /// Copy a meal (e.g. from last week) into this week's Unassigned tray as a fresh meal.
+    func copyToThisWeekTray(_ meal: Meal) {
+        let thisIndex = WeekSelection.this.rawValue
+        var copy = meal
+        copy.id = UUID()
+        weeks[thisIndex].unassigned.append(copy)
+        repository.save(weeks[thisIndex])
+    }
+
     // MARK: - Edits (mutate the selected week, then persist)
 
     private func mutate(_ change: (inout WeekPlan) -> Void) {
