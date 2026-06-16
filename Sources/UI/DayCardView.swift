@@ -85,9 +85,13 @@ struct DayCardView: View {
 
     private var card: some View {
         HStack(alignment: .center, spacing: 12) {
-            header
-            content
-            Spacer(minLength: 0)
+            if day.content.isEmpty {
+                header(fullWidth: true)
+            } else {
+                header(fullWidth: false)
+                content
+                Spacer(minLength: 0)
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: rowMinHeight, alignment: .leading)
@@ -105,16 +109,21 @@ struct DayCardView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(weekday.shortLabel)
+    @ViewBuilder
+    private func header(fullWidth: Bool) -> some View {
+        let stack = VStack(alignment: .leading, spacing: 2) {
+            Text(weekday.label)
                 .font(.headline)
                 .foregroundStyle(Theme.primaryText)
             Text(dateLabel)
                 .font(.caption)
                 .foregroundStyle(Theme.secondaryText)
         }
-        .frame(width: 56, alignment: .leading)
+        if fullWidth {
+            stack.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            stack.frame(width: 116, alignment: .leading)
+        }
     }
 
     @ViewBuilder
