@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Top-level planner: a segmented week picker, three horizontally paged week views
-/// (last / this / next), a toolbar Export action, and a sticky Unassigned tray pinned to
+/// Top-level planner: a segmented week picker selecting one of last / this / next, the
+/// selected week's view, a toolbar Export action, and a sticky Unassigned tray pinned to
 /// the bottom.
 struct WeekPlannerView: View {
     @Bindable var viewModel: WeekPlannerViewModel
@@ -26,7 +26,7 @@ struct WeekPlannerView: View {
         NavigationStack {
             VStack(spacing: 10) {
                 weekPicker
-                pages
+                selectedWeek
                 UnassignedTrayView(viewModel: viewModel) // sticky, always last
                     .padding(.horizontal)
                     .padding(.bottom, 8)
@@ -66,21 +66,16 @@ struct WeekPlannerView: View {
         .padding(.horizontal)
     }
 
-    private var pages: some View {
-        TabView(selection: selectionBinding) {
-            ForEach(WeekSelection.allCases) { selection in
-                WeekPageView(
-                    viewModel: viewModel,
-                    weekIndex: selection.rawValue,
-                    launcher: launcher,
-                    presentEditor: { weekday, meal in
-                        editorTarget = EditorTarget(weekday: weekday, meal: meal)
-                    }
-                )
-                .tag(selection)
+    private var selectedWeek: some View {
+        WeekPageView(
+            viewModel: viewModel,
+            weekIndex: viewModel.selection.rawValue,
+            launcher: launcher,
+            presentEditor: { weekday, meal in
+                editorTarget = EditorTarget(weekday: weekday, meal: meal)
             }
-        }
-        .tabViewStyle(.page(indexDisplayMode: .never))
+        )
+        .id(viewModel.selection)
     }
 
     private var selectionBinding: Binding<WeekSelection> {
