@@ -1,0 +1,51 @@
+name: MealPlanner
+options:
+  bundleIdPrefix: com.gemma
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    GENERATE_INFOPLIST_FILE: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  MealPlanner:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gemma.mealplanner
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Meal Planner
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Resources/Info.plist
+      properties:
+        LSApplicationQueriesSchemes:
+          - seamless
+          - resy
+  MealPlannerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: MealPlanner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gemma.mealplanner.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  MealPlanner:
+    build:
+      targets:
+        MealPlanner: all
+        MealPlannerTests: [test]
+    test:
+      targets:
+        - MealPlannerTests
