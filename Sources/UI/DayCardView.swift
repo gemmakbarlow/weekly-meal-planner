@@ -60,17 +60,9 @@ struct DayCardView: View {
             }
     }
 
-    /// Read-only week (last week): no edit/drag; meals expose a Copy-to-this-week action.
+    /// Read-only week (last week): no edit, drag, or swipe actions.
     private var readOnlyCard: some View {
         card
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                if let meal = day.content.meal {
-                    Button { viewModel.copyToThisWeekTray(meal) } label: {
-                        Label("Copy", systemImage: "doc.on.doc")
-                    }
-                    .tint(Theme.accent)
-                }
-            }
     }
 
     /// The styled card, made draggable only when it holds a meal.

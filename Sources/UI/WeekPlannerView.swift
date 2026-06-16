@@ -27,9 +27,11 @@ struct WeekPlannerView: View {
             VStack(spacing: 10) {
                 weekPicker
                 selectedWeek
-                UnassignedTrayView(viewModel: viewModel) // sticky, always last
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
+                if viewModel.isEditable(weekIndex: viewModel.selection.rawValue) {
+                    UnassignedTrayView(viewModel: viewModel) // sticky, only on editable weeks
+                        .padding(.horizontal)
+                        .padding(.bottom, 8)
+                }
             }
             .background(Theme.background)
             .navigationTitle("Dinner Plans")
