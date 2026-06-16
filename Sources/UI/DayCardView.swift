@@ -121,18 +121,9 @@ struct DayCardView: View {
     private var content: some View {
         switch day.content {
         case .empty:
-            if isEditable {
-                HStack(spacing: 4) {
-                    Text("Add")
-                    Image(systemName: "plus")
-                }
+            Text("—")
                 .font(.subheadline)
-                .foregroundStyle(Theme.accent)
-            } else {
-                Text("—")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
-            }
+                .foregroundStyle(Theme.secondaryText)
 
         case let .meal(meal):
             mealView(meal)
