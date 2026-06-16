@@ -54,7 +54,7 @@ struct DayCardView: View {
                 }
                 .tint(Theme.accent)
                 Button { viewModel.setDiningOut(on: weekday) } label: {
-                    Label("Eat out", systemImage: "fork.knife")
+                    Label("Restaurant", systemImage: "fork.knife")
                 }
                 .tint(.teal)
             }
@@ -133,7 +133,7 @@ struct DayCardView: View {
                             linkLabel: "Open Seamless") { launcher.open(.seamless) }
 
         case let .diningOut(note):
-            quickActionView(title: "Eating out", note: note, systemImage: "fork.knife",
+            quickActionView(title: "Restaurant", note: note, systemImage: "fork.knife",
                             linkLabel: "Open Resy") { launcher.open(.resy) }
         }
     }

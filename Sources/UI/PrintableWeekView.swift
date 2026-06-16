@@ -62,7 +62,7 @@ struct PrintableWeekView: View {
         case let .takeout(note):
             return note.map { "Takeout · \($0)" } ?? "Takeout"
         case let .diningOut(note):
-            return note.map { "Eating out · \($0)" } ?? "Eating out"
+            return note.map { "Restaurant · \($0)" } ?? "Restaurant"
         }
     }
 }
