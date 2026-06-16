@@ -18,6 +18,17 @@ struct DayCardView: View {
     private var weekday: Weekday { day.weekday }
     private var rowMinHeight: CGFloat { day.content.meal != nil ? 88 : 56 }
 
+    /// Takeout / Restaurant cells are purple; everything else is the light-blue card.
+    private var isQuickAction: Bool {
+        switch day.content {
+        case .takeout, .diningOut: return true
+        case .empty, .meal: return false
+        }
+    }
+    private var baseBackground: Color {
+        isQuickAction ? Theme.quickActionBackground : Theme.cardBackground
+    }
+
     @ViewBuilder
     var body: some View {
         if isEditable {
@@ -87,7 +98,7 @@ struct DayCardView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: rowMinHeight, alignment: .leading)
-        .background(isTargeted ? Theme.dropHighlight : Theme.cardBackground)
+        .background(isTargeted ? Theme.dropHighlight : baseBackground)
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.cardCornerRadius)
@@ -189,7 +200,7 @@ struct DayCardView: View {
                 .fixedSize()
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
+            .tint(Theme.quickActionAccent)
             .controlSize(.small)
         }
         .frame(maxWidth: .infinity)
