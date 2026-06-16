@@ -113,16 +113,16 @@ struct DayCardView: View {
     private func header(fullWidth: Bool) -> some View {
         let stack = VStack(alignment: .leading, spacing: 2) {
             Text(weekday.label)
-                .font(.headline)
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.primaryText)
             Text(dateLabel)
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
         }
         if fullWidth {
             stack.frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            stack.frame(width: 116, alignment: .leading)
+            stack.frame(width: 132, alignment: .leading)
         }
     }
 
@@ -150,11 +150,11 @@ struct DayCardView: View {
     private func mealView(_ meal: Meal) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(meal.title)
-                .font(.body.weight(.medium))
+                .font(.title3.weight(.medium))
                 .foregroundStyle(Theme.primaryText)
             if !meal.notes.isEmpty {
                 Text(meal.notes)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
             }
             if let link = meal.link {
@@ -162,7 +162,7 @@ struct DayCardView: View {
                     launcher.open(link: link)
                 } label: {
                     Label("Open link", systemImage: "link")
-                        .font(.caption)
+                        .font(.footnote)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.accent)
@@ -175,11 +175,11 @@ struct DayCardView: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 Label(title, systemImage: systemImage)
-                    .font(.body.weight(.medium))
+                    .font(.title3.weight(.medium))
                     .foregroundStyle(Theme.primaryText)
                 if let note, !note.isEmpty {
                     Text(note)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
                 }
             }
@@ -189,7 +189,7 @@ struct DayCardView: View {
                     Text(linkLabel)
                     Image(systemName: "arrow.up.right")
                 }
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
             }
             .buttonStyle(.borderedProminent)
             .tint(Theme.accent)
