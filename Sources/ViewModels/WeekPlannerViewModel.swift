@@ -13,7 +13,8 @@ final class WeekPlannerViewModel {
     /// Monday dates for [last, this, next].
     let weekStarts: [Date]
     var selection: WeekSelection = .this
-    private(set) var activeWeek: WeekPlan
+    /// All three weeks are kept resident so the UI can page between them freely.
+    private(set) var weeks: [WeekPlan]
 
     init(repository: MealPlanRepository,
          provider: WeekProvider = WeekProvider(),
@@ -21,23 +22,27 @@ final class WeekPlannerViewModel {
         self.repository = repository
         self.provider = provider
         self.weekStarts = provider.relativeWeeks(around: today)
-        self.activeWeek = repository.week(starting: weekStarts[WeekSelection.this.rawValue])
+        self.weeks = weekStarts.map { repository.week(starting: $0) }
     }
+
+    /// The week currently being viewed/edited.
+    var activeWeek: WeekPlan { weeks[selection.rawValue] }
+
+    func week(at index: Int) -> WeekPlan { weeks[index] }
 
     func selectWeek(_ selection: WeekSelection) {
         self.selection = selection
-        activeWeek = repository.week(starting: weekStarts[selection.rawValue])
     }
 
-    func date(of weekday: Weekday) -> Date {
-        provider.date(of: weekday, inWeekStarting: activeWeek.weekStart)
+    func date(of weekday: Weekday, weekStart: Date) -> Date {
+        provider.date(of: weekday, inWeekStarting: weekStart)
     }
 
-    // MARK: - Edits (mutate then persist)
+    // MARK: - Edits (mutate the selected week, then persist)
 
     private func mutate(_ change: (inout WeekPlan) -> Void) {
-        change(&activeWeek)
-        repository.save(activeWeek)
+        change(&weeks[selection.rawValue])
+        repository.save(weeks[selection.rawValue])
     }
 
     func setMeal(_ meal: Meal, on weekday: Weekday) { mutate { $0.setMeal(meal, on: weekday) } }

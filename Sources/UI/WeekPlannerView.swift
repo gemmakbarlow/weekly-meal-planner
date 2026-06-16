@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Top-level planner: week picker, seven fixed weekday cards, the unassigned tray, and a
-/// toolbar Export action. Days never reorder.
+/// Top-level planner: a segmented week picker, three horizontally paged week views
+/// (last / this / next), a toolbar Export action, and a sticky Unassigned tray pinned to
+/// the bottom.
 struct WeekPlannerView: View {
     @Bindable var viewModel: WeekPlannerViewModel
     private let launcher = DeepLinkLauncher()
@@ -23,26 +24,12 @@ struct WeekPlannerView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 14) {
+            VStack(spacing: 10) {
                 weekPicker
-                ScrollView {
-                    VStack(spacing: 10) {
-                        ForEach(viewModel.activeWeek.days) { day in
-                            DayCardView(
-                                day: day,
-                                dateLabel: dateLabel(for: day.weekday),
-                                viewModel: viewModel,
-                                launcher: launcher,
-                                presentEditor: { weekday, meal in
-                                    editorTarget = EditorTarget(weekday: weekday, meal: meal)
-                                }
-                            )
-                        }
-                        UnassignedTrayView(viewModel: viewModel)
-                    }
+                pages
+                UnassignedTrayView(viewModel: viewModel) // sticky, always last
                     .padding(.horizontal)
-                    .padding(.bottom, 24)
-                }
+                    .padding(.bottom, 8)
             }
             .background(Theme.background)
             .navigationTitle("Dinner Plan")
@@ -70,10 +57,7 @@ struct WeekPlannerView: View {
     }
 
     private var weekPicker: some View {
-        Picker("Week", selection: Binding(
-            get: { viewModel.selection },
-            set: { viewModel.selectWeek($0) }
-        )) {
+        Picker("Week", selection: selectionBinding) {
             ForEach(WeekSelection.allCases) { selection in
                 Text(selection.label).tag(selection)
             }
@@ -82,9 +66,28 @@ struct WeekPlannerView: View {
         .padding(.horizontal)
     }
 
-    private func dateLabel(for weekday: Weekday) -> String {
-        let date = viewModel.date(of: weekday)
-        return date.formatted(.dateTime.month(.abbreviated).day())
+    private var pages: some View {
+        TabView(selection: selectionBinding) {
+            ForEach(WeekSelection.allCases) { selection in
+                WeekPageView(
+                    viewModel: viewModel,
+                    weekIndex: selection.rawValue,
+                    launcher: launcher,
+                    presentEditor: { weekday, meal in
+                        editorTarget = EditorTarget(weekday: weekday, meal: meal)
+                    }
+                )
+                .tag(selection)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+    }
+
+    private var selectionBinding: Binding<WeekSelection> {
+        Binding(
+            get: { viewModel.selection },
+            set: { viewModel.selectWeek($0) }
+        )
     }
 
     private func exportPDF() {

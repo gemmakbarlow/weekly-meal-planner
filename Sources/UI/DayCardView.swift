@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One weekday row. Renders its content, exposes add / quick-action / clear via a menu,
-/// acts as a drag source (for meals) and a drop destination (applying the bump rule).
+/// One weekday row inside a week's List. The whole row is the drag target/source for a
+/// meal; edit/quick-actions/clear are exposed via swipe actions (no inline icons).
 struct DayCardView: View {
     let day: DayPlan
     let dateLabel: String
@@ -13,52 +13,94 @@ struct DayCardView: View {
     @State private var isTargeted = false
 
     private var weekday: Weekday { day.weekday }
+    private var rowMinHeight: CGFloat { day.content.meal != nil ? 88 : 56 }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        draggableCard
+            .dropDestination(for: MealDragPayload.self) { payloads, _ in
+                guard let payload = payloads.first else { return false }
+                apply(payload)
+                return true
+            } isTargeted: { isTargeted = $0 }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button {
+                    presentEditor(weekday, day.content.meal)
+                } label: {
+                    Label(day.content.isEmpty ? "Add" : "Edit", systemImage: "square.and.pencil")
+                }
+                .tint(Theme.accent)
+                if !day.content.isEmpty {
+                    Button(role: .destructive) { viewModel.clear(weekday) } label: {
+                        Label("Clear", systemImage: "trash")
+                    }
+                }
+            }
+            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                Button { viewModel.setTakeout(on: weekday) } label: {
+                    Label("Takeout", systemImage: "bag")
+                }
+                .tint(Theme.accent)
+                Button { viewModel.setDiningOut(on: weekday) } label: {
+                    Label("Eat out", systemImage: "fork.knife")
+                }
+                .tint(.teal)
+            }
+    }
+
+    /// The styled card, made draggable only when it holds a meal.
+    @ViewBuilder
+    private var draggableCard: some View {
+        if let meal = day.content.meal {
+            card.draggable(MealDragPayload(mealID: meal.id, origin: .day(weekday)))
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
+        HStack(alignment: .center, spacing: 12) {
             header
             content
             Spacer(minLength: 0)
-            menu
         }
         .padding(14)
+        .frame(maxWidth: .infinity, minHeight: rowMinHeight, alignment: .leading)
         .background(isTargeted ? Theme.dropHighlight : Theme.cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.cardCornerRadius)
                 .stroke(isTargeted ? Theme.accent : Color.clear, lineWidth: 2)
         )
-        .dropDestination(for: MealDragPayload.self) { payloads, _ in
-            guard let payload = payloads.first else { return false }
-            apply(payload)
-            return true
-        } isTargeted: { isTargeted = $0 }
+        .contentShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius))
+        .onTapGesture {
+            if day.content.meal != nil || day.content.isEmpty {
+                presentEditor(weekday, day.content.meal)
+            }
+        }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(weekday.label)
+            Text(weekday.shortLabel)
                 .font(.headline)
                 .foregroundStyle(Theme.primaryText)
             Text(dateLabel)
                 .font(.caption)
                 .foregroundStyle(Theme.secondaryText)
         }
-        .frame(width: 92, alignment: .leading)
+        .frame(width: 56, alignment: .leading)
     }
 
     @ViewBuilder
     private var content: some View {
         switch day.content {
         case .empty:
-            Button {
-                presentEditor(weekday, nil)
-            } label: {
-                Label("Add dinner", systemImage: "plus.circle")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.accent)
+            HStack(spacing: 4) {
+                Text("Add")
+                Image(systemName: "plus")
             }
-            .buttonStyle(.plain)
+            .font(.subheadline)
+            .foregroundStyle(Theme.accent)
 
         case let .meal(meal):
             mealView(meal)
@@ -90,12 +132,10 @@ struct DayCardView: View {
                     Label("Open link", systemImage: "link")
                         .font(.caption)
                 }
-                .tint(Theme.accent)
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.accent)
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture { presentEditor(weekday, meal) }
-        .draggable(MealDragPayload(mealID: meal.id, origin: .day(weekday)))
     }
 
     private func quickActionView(title: String, note: String?, systemImage: String,
@@ -113,31 +153,8 @@ struct DayCardView: View {
                 Label(linkLabel, systemImage: "arrow.up.right.square")
                     .font(.caption)
             }
-            .tint(Theme.accent)
-        }
-    }
-
-    private var menu: some View {
-        Menu {
-            Button { presentEditor(weekday, day.content.meal) } label: {
-                Label(day.content.isEmpty ? "Add dinner" : "Edit dinner", systemImage: "square.and.pencil")
-            }
-            Button { viewModel.setTakeout(on: weekday) } label: {
-                Label("Takeout (Seamless)", systemImage: "bag")
-            }
-            Button { viewModel.setDiningOut(on: weekday) } label: {
-                Label("Eating out (Resy)", systemImage: "fork.knife")
-            }
-            if !day.content.isEmpty {
-                Divider()
-                Button(role: .destructive) { viewModel.clear(weekday) } label: {
-                    Label("Clear", systemImage: "trash")
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.title3)
-                .foregroundStyle(Theme.accent)
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.accent)
         }
     }
 
