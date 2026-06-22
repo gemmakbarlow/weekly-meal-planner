@@ -47,12 +47,16 @@ struct DayCardView: View {
                 return true
             } isTargeted: { isTargeted = $0 }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button {
-                    presentEditor(weekday, day.content.meal)
-                } label: {
-                    Label(day.content.isEmpty ? "Add" : "Edit", systemImage: "square.and.pencil")
+                // Edit only applies to meals (and adding to empty days); takeout/restaurant
+                // cells expose just Clear.
+                if !isQuickAction {
+                    Button {
+                        presentEditor(weekday, day.content.meal)
+                    } label: {
+                        Label(day.content.isEmpty ? "Add" : "Edit", systemImage: "square.and.pencil")
+                    }
+                    .tint(Theme.accent)
                 }
-                .tint(Theme.accent)
                 if !day.content.isEmpty {
                     Button(role: .destructive) { viewModel.clear(weekday) } label: {
                         Label("Clear", systemImage: "trash")
