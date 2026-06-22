@@ -1,9 +1,9 @@
 import Foundation
 
-/// All mutations to a week. Pure value-semantic operations so they can be unit-tested
-/// without any UI or persistence. The bump rule is the heart of drag-and-drop:
-/// a displaced *meal* is preserved in the unassigned tray; a displaced *quick action*
-/// is simply dropped (it is one tap to redo).
+/// All mutations to a single week. Pure value-semantic operations so they can be unit
+/// tested without any UI or persistence. The unassigned tray is owned by the view model
+/// (it is shared across weeks), so the "bump" operations here return the displaced meal
+/// rather than storing it; the caller decides to push it onto the shared tray.
 extension WeekPlan {
     mutating func setMeal(_ meal: Meal, on weekday: Weekday) {
         days[index(of: weekday)].content = .meal(meal)
@@ -21,33 +21,20 @@ extension WeekPlan {
         days[index(of: weekday)].content = .empty
     }
 
-    /// Place `meal` on `weekday`, bumping whatever is already there per the bump rule.
-    private mutating func place(_ meal: Meal, on weekday: Weekday) {
-        let existing = content(for: weekday)
-        if let bumped = existing.meal {
-            unassigned.append(bumped)
-        }
+    /// Place `meal` on `weekday`, returning whatever meal was displaced (a `.meal` is
+    /// returned so the caller can re-home it; a quick action is simply dropped → nil).
+    @discardableResult
+    mutating func placeMeal(_ meal: Meal, on weekday: Weekday) -> Meal? {
+        let displaced = content(for: weekday).meal
         days[index(of: weekday)].content = .meal(meal)
+        return displaced
     }
 
-    /// Drag a meal from one day to another.
-    mutating func moveMeal(from source: Weekday, to target: Weekday) {
-        guard source != target, let meal = content(for: source).meal else { return }
-        clear(source)
-        place(meal, on: target)
-    }
-
-    /// Drag a meal out of the tray onto a day.
-    mutating func moveMealFromTray(mealID: UUID, to target: Weekday) {
-        guard let idx = unassigned.firstIndex(where: { $0.id == mealID }) else { return }
-        let meal = unassigned.remove(at: idx)
-        place(meal, on: target)
-    }
-
-    /// Drag a meal off a day and into the tray.
-    mutating func moveMealToTray(from source: Weekday) {
-        guard let meal = content(for: source).meal else { return }
-        clear(source)
-        unassigned.append(meal)
+    /// Remove and return the meal on `weekday` (clearing the day), or nil if it has none.
+    @discardableResult
+    mutating func removeMeal(from weekday: Weekday) -> Meal? {
+        guard let meal = content(for: weekday).meal else { return nil }
+        clear(weekday)
+        return meal
     }
 }

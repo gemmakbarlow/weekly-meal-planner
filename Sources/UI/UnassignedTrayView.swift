@@ -14,13 +14,13 @@ struct UnassignedTrayView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    if viewModel.activeWeek.unassigned.isEmpty {
+                    if viewModel.tray.isEmpty {
                         Text("Drag a meal here to unassign it")
                             .font(.caption)
                             .foregroundStyle(Theme.secondaryText)
                             .padding(.vertical, 8)
                     }
-                    ForEach(viewModel.activeWeek.unassigned) { meal in
+                    ForEach(viewModel.tray) { meal in
                         Text(meal.title)
                             .font(.subheadline)
                             .foregroundStyle(Theme.primaryText)

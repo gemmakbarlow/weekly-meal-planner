@@ -23,55 +23,45 @@ struct WeekPlanMutationsTests {
         #expect(week.content(for: .monday).isEmpty)
     }
 
-    @Test func moveMealToEmptyDay() {
+    @Test func placeMealOnEmptyDayReturnsNoDisplacement() {
         var week = emptyWeek()
         let meal = Meal(title: "Pasta")
-        week.setMeal(meal, on: .monday)
-        week.moveMeal(from: .monday, to: .friday)
-        #expect(week.content(for: .monday).isEmpty)
+        let displaced = week.placeMeal(meal, on: .friday)
+        #expect(displaced == nil)
         #expect(week.content(for: .friday).meal == meal)
-        #expect(week.unassigned.isEmpty)
     }
 
-    @Test func moveMealOntoMealBumpsTargetToTray() {
+    @Test func placeMealOnMealReturnsDisplacedMeal() {
         var week = emptyWeek()
         let a = Meal(title: "A")
         let b = Meal(title: "B")
-        week.setMeal(a, on: .monday)
         week.setMeal(b, on: .tuesday)
-        week.moveMeal(from: .monday, to: .tuesday)
+        let displaced = week.placeMeal(a, on: .tuesday)
+        #expect(displaced == b)
         #expect(week.content(for: .tuesday).meal == a)
-        #expect(week.content(for: .monday).isEmpty)
-        #expect(week.unassigned == [b]) // displaced meal preserved
     }
 
-    @Test func moveMealOntoQuickActionDropsQuickAction() {
+    @Test func placeMealOnQuickActionDropsItWithoutDisplacement() {
         var week = emptyWeek()
         let meal = Meal(title: "Roast")
-        week.setMeal(meal, on: .monday)
         week.setTakeout(on: .tuesday)
-        week.moveMeal(from: .monday, to: .tuesday)
+        let displaced = week.placeMeal(meal, on: .tuesday)
+        #expect(displaced == nil) // quick action not preserved
         #expect(week.content(for: .tuesday).meal == meal)
-        #expect(week.unassigned.isEmpty) // quick action not preserved
     }
 
-    @Test func moveFromTrayAppliesBumpRule() {
-        var week = emptyWeek()
-        let existing = Meal(title: "Existing")
-        let trayMeal = Meal(title: "Tray")
-        week.setMeal(existing, on: .sunday)
-        week.unassigned = [trayMeal]
-        week.moveMealFromTray(mealID: trayMeal.id, to: .sunday)
-        #expect(week.content(for: .sunday).meal == trayMeal)
-        #expect(week.unassigned == [existing])
-    }
-
-    @Test func moveMealToTrayLeavesDayEmpty() {
+    @Test func removeMealReturnsAndClears() {
         var week = emptyWeek()
         let meal = Meal(title: "Curry")
         week.setMeal(meal, on: .thursday)
-        week.moveMealToTray(from: .thursday)
+        let removed = week.removeMeal(from: .thursday)
+        #expect(removed == meal)
         #expect(week.content(for: .thursday).isEmpty)
-        #expect(week.unassigned == [meal])
+    }
+
+    @Test func removeMealFromEmptyDayReturnsNil() {
+        var week = emptyWeek()
+        #expect(week.removeMeal(from: .thursday) == nil)
+        #expect(week.removeMeal(from: .monday) == nil)
     }
 }

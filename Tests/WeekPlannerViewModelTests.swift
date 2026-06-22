@@ -5,7 +5,9 @@ import Foundation
 /// In-memory fake so the view model can be tested without SwiftData.
 final class FakeRepository: MealPlanRepository, @unchecked Sendable {
     var storage: [Date: WeekPlan] = [:]
+    var trayStorage: [Meal] = []
     private(set) var saveCount = 0
+    private(set) var saveTrayCount = 0
 
     func week(starting weekStart: Date) -> WeekPlan {
         storage[weekStart] ?? .empty(weekStart: weekStart)
@@ -14,6 +16,13 @@ final class FakeRepository: MealPlanRepository, @unchecked Sendable {
     func save(_ week: WeekPlan) {
         storage[week.weekStart] = week
         saveCount += 1
+    }
+
+    func loadTray() -> [Meal] { trayStorage }
+
+    func saveTray(_ meals: [Meal]) {
+        trayStorage = meals
+        saveTrayCount += 1
     }
 }
 
@@ -53,21 +62,6 @@ struct WeekPlannerViewModelTests {
         #expect(vm.isEditable(weekIndex: WeekSelection.next.rawValue))
     }
 
-    @Test func copyToThisWeekTrayAddsFreshMealAndPersists() {
-        let (vm, repo) = makeVM()
-        // Put a meal on last week directly via repository-backed state.
-        vm.selectWeek(.last)
-        let original = Meal(title: "Roast chicken", notes: "from last week")
-        // Last week isn't editable through the normal path, so seed via copy source.
-        vm.copyToThisWeekTray(original)
-
-        let tray = vm.week(at: WeekSelection.this.rawValue).unassigned
-        #expect(tray.count == 1)
-        #expect(tray[0].title == "Roast chicken")
-        #expect(tray[0].id != original.id) // fresh identity
-        #expect(repo.week(starting: vm.weekStarts[WeekSelection.this.rawValue]).unassigned.count == 1)
-    }
-
     @Test func editsArePerWeek() {
         let (vm, _) = makeVM()
         vm.setMeal(Meal(title: "This"), on: .monday)
@@ -75,5 +69,52 @@ struct WeekPlannerViewModelTests {
         #expect(vm.activeWeek.content(for: .monday).isEmpty)
         vm.selectWeek(.this)
         #expect(vm.activeWeek.content(for: .monday).meal?.title == "This")
+    }
+
+    @Test func movingMealToTrayClearsDayAndPersistsTray() {
+        let (vm, repo) = makeVM()
+        vm.setMeal(Meal(title: "Curry"), on: .thursday)
+        vm.moveMealToTray(from: .thursday)
+        #expect(vm.activeWeek.content(for: .thursday).isEmpty)
+        #expect(vm.tray.map(\.title) == ["Curry"])
+        #expect(repo.trayStorage.map(\.title) == ["Curry"])
+    }
+
+    @Test func trayIsSharedAcrossWeeks() {
+        let (vm, _) = makeVM()
+        // Stage a meal from this week...
+        vm.setMeal(Meal(title: "Lasagne"), on: .monday)
+        vm.moveMealToTray(from: .monday)
+        let mealID = vm.tray[0].id
+
+        // ...switch to next week and drop it onto a day there.
+        vm.selectWeek(.next)
+        vm.moveMealFromTray(mealID: mealID, to: .friday)
+
+        #expect(vm.tray.isEmpty)
+        #expect(vm.activeWeek.content(for: .friday).meal?.title == "Lasagne")
+        // This week is untouched.
+        vm.selectWeek(.this)
+        #expect(vm.activeWeek.content(for: .monday).isEmpty)
+    }
+
+    @Test func placingTrayMealOntoOccupiedDayBumpsToTray() {
+        let (vm, _) = makeVM()
+        vm.setMeal(Meal(title: "Existing"), on: .sunday)
+        vm.copyToTray(Meal(title: "FromTray"))
+        let trayID = vm.tray[0].id
+        vm.moveMealFromTray(mealID: trayID, to: .sunday)
+        #expect(vm.activeWeek.content(for: .sunday).meal?.title == "FromTray")
+        #expect(vm.tray.map(\.title) == ["Existing"])
+    }
+
+    @Test func copyToTrayAddsFreshMeal() {
+        let (vm, repo) = makeVM()
+        let original = Meal(title: "Roast chicken", notes: "from last week")
+        vm.copyToTray(original)
+        #expect(vm.tray.count == 1)
+        #expect(vm.tray[0].title == "Roast chicken")
+        #expect(vm.tray[0].id != original.id) // fresh identity
+        #expect(repo.trayStorage.count == 1)
     }
 }

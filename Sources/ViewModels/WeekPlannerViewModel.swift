@@ -13,8 +13,11 @@ final class WeekPlannerViewModel {
     /// Monday dates for [last, this, next].
     let weekStarts: [Date]
     var selection: WeekSelection = .this
-    /// All three weeks are kept resident so the UI can page between them freely.
+    /// All three weeks are kept resident so the UI can switch between them freely.
     private(set) var weeks: [WeekPlan]
+    /// Shared unassigned tray — the same across every week, so a meal staged here from one
+    /// week can be dropped onto a day in another.
+    private(set) var tray: [Meal]
 
     init(repository: MealPlanRepository,
          provider: WeekProvider = WeekProvider(),
@@ -23,6 +26,7 @@ final class WeekPlannerViewModel {
         self.provider = provider
         self.weekStarts = provider.relativeWeeks(around: today)
         self.weeks = weekStarts.map { repository.week(starting: $0) }
+        self.tray = repository.loadTray()
     }
 
     /// The week currently being viewed/edited.
@@ -43,27 +47,64 @@ final class WeekPlannerViewModel {
         weekIndex != WeekSelection.last.rawValue
     }
 
-    /// Copy a meal (e.g. from last week) into this week's Unassigned tray as a fresh meal.
-    func copyToThisWeekTray(_ meal: Meal) {
-        let thisIndex = WeekSelection.this.rawValue
+    /// Copy a meal (e.g. from last week) into the shared tray as a fresh meal.
+    func copyToTray(_ meal: Meal) {
         var copy = meal
         copy.id = UUID()
-        weeks[thisIndex].unassigned.append(copy)
-        repository.save(weeks[thisIndex])
+        tray.append(copy)
+        repository.saveTray(tray)
     }
 
-    // MARK: - Edits (mutate the selected week, then persist)
+    // MARK: - Edits
 
-    private func mutate(_ change: (inout WeekPlan) -> Void) {
+    /// Mutate the selected week in place, then persist it.
+    private func mutateWeek(_ change: (inout WeekPlan) -> Void) {
         change(&weeks[selection.rawValue])
         repository.save(weeks[selection.rawValue])
     }
 
-    func setMeal(_ meal: Meal, on weekday: Weekday) { mutate { $0.setMeal(meal, on: weekday) } }
-    func setTakeout(note: String? = nil, on weekday: Weekday) { mutate { $0.setTakeout(note: note, on: weekday) } }
-    func setDiningOut(note: String? = nil, on weekday: Weekday) { mutate { $0.setDiningOut(note: note, on: weekday) } }
-    func clear(_ weekday: Weekday) { mutate { $0.clear(weekday) } }
-    func moveMeal(from source: Weekday, to target: Weekday) { mutate { $0.moveMeal(from: source, to: target) } }
-    func moveMealFromTray(mealID: UUID, to target: Weekday) { mutate { $0.moveMealFromTray(mealID: mealID, to: target) } }
-    func moveMealToTray(from source: Weekday) { mutate { $0.moveMealToTray(from: source) } }
+    private func pushToTray(_ meal: Meal?) {
+        guard let meal else { return }
+        tray.append(meal)
+        repository.saveTray(tray)
+    }
+
+    func setMeal(_ meal: Meal, on weekday: Weekday) { mutateWeek { $0.setMeal(meal, on: weekday) } }
+    func setTakeout(note: String? = nil, on weekday: Weekday) { mutateWeek { $0.setTakeout(note: note, on: weekday) } }
+    func setDiningOut(note: String? = nil, on weekday: Weekday) { mutateWeek { $0.setDiningOut(note: note, on: weekday) } }
+    func clear(_ weekday: Weekday) { mutateWeek { $0.clear(weekday) } }
+
+    /// Move a meal between two days of the selected week, bumping any displaced meal to the
+    /// shared tray.
+    func moveMeal(from source: Weekday, to target: Weekday) {
+        guard source != target else { return }
+        var week = weeks[selection.rawValue]
+        guard let meal = week.removeMeal(from: source) else { return }
+        let displaced = week.placeMeal(meal, on: target)
+        weeks[selection.rawValue] = week
+        repository.save(week)
+        pushToTray(displaced)
+    }
+
+    /// Place a tray meal onto a day of the selected week (works for any week — this is what
+    /// lets you stage in Current and drop into Next). Any displaced meal returns to the tray.
+    func moveMealFromTray(mealID: UUID, to target: Weekday) {
+        guard let idx = tray.firstIndex(where: { $0.id == mealID }) else { return }
+        let meal = tray.remove(at: idx)
+        var week = weeks[selection.rawValue]
+        let displaced = week.placeMeal(meal, on: target)
+        weeks[selection.rawValue] = week
+        repository.save(week)
+        tray.append(contentsOf: [displaced].compactMap { $0 })
+        repository.saveTray(tray)
+    }
+
+    /// Move a meal off a day of the selected week and into the shared tray.
+    func moveMealToTray(from source: Weekday) {
+        var week = weeks[selection.rawValue]
+        guard let meal = week.removeMeal(from: source) else { return }
+        weeks[selection.rawValue] = week
+        repository.save(week)
+        pushToTray(meal)
+    }
 }

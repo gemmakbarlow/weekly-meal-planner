@@ -7,7 +7,7 @@ import SwiftData
 struct LocalMealPlanRepositoryTests {
     private func makeRepo() throws -> LocalMealPlanRepository {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try ModelContainer(for: WeekPlanRecord.self, configurations: config)
+        let container = try ModelContainer(for: WeekPlanRecord.self, TrayRecord.self, configurations: config)
         return LocalMealPlanRepository(context: ModelContext(container))
     }
 
@@ -25,11 +25,21 @@ struct LocalMealPlanRepositoryTests {
         var week = WeekPlan.empty(weekStart: start)
         week.setMeal(Meal(title: "Tacos", notes: "spicy", link: URL(string: "https://x.com")), on: .monday)
         week.setTakeout(note: "Thai", on: .friday)
-        week.unassigned = [Meal(title: "Leftovers")]
         repo.save(week)
 
         let loaded = repo.week(starting: start)
         #expect(loaded == week)
+    }
+
+    @Test func trayRoundTrips() throws {
+        let repo = try makeRepo()
+        #expect(repo.loadTray().isEmpty)
+        let meals = [Meal(title: "Leftovers"), Meal(title: "Soup", notes: "freeze half")]
+        repo.saveTray(meals)
+        #expect(repo.loadTray() == meals)
+
+        repo.saveTray([meals[0]]) // updates in place
+        #expect(repo.loadTray() == [meals[0]])
     }
 
     @Test func saveTwiceUpdatesInPlace() throws {

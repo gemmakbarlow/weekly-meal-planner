@@ -7,4 +7,8 @@ protocol MealPlanRepository {
     func week(starting weekStart: Date) -> WeekPlan
     /// Persists `week`, keyed by its `weekStart`.
     func save(_ week: WeekPlan)
+    /// The shared unassigned tray (meals staged but not placed on any day).
+    func loadTray() -> [Meal]
+    /// Persists the shared unassigned tray.
+    func saveTray(_ meals: [Meal])
 }

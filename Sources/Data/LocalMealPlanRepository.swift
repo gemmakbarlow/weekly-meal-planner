@@ -15,6 +15,21 @@ final class WeekPlanRecord {
     }
 }
 
+/// SwiftData record for the single shared unassigned tray. There is only ever one row,
+/// identified by a fixed key, storing the meals as a JSON payload.
+@Model
+final class TrayRecord {
+    @Attribute(.unique) var key: String
+    var payload: Data
+
+    static let sharedKey = "shared-tray"
+
+    init(payload: Data) {
+        self.key = TrayRecord.sharedKey
+        self.payload = payload
+    }
+}
+
 /// SwiftData-backed implementation of `MealPlanRepository`.
 struct LocalMealPlanRepository: MealPlanRepository {
     let context: ModelContext
@@ -45,6 +60,32 @@ struct LocalMealPlanRepository: MealPlanRepository {
             existing.payload = payload
         } else {
             context.insert(WeekPlanRecord(weekStart: week.weekStart, payload: payload))
+        }
+        try? context.save()
+    }
+
+    func loadTray() -> [Meal] {
+        let key = TrayRecord.sharedKey
+        let descriptor = FetchDescriptor<TrayRecord>(
+            predicate: #Predicate { $0.key == key }
+        )
+        if let record = try? context.fetch(descriptor).first,
+           let meals = try? JSONDecoder().decode([Meal].self, from: record.payload) {
+            return meals
+        }
+        return []
+    }
+
+    func saveTray(_ meals: [Meal]) {
+        guard let payload = try? JSONEncoder().encode(meals) else { return }
+        let key = TrayRecord.sharedKey
+        let descriptor = FetchDescriptor<TrayRecord>(
+            predicate: #Predicate { $0.key == key }
+        )
+        if let existing = try? context.fetch(descriptor).first {
+            existing.payload = payload
+        } else {
+            context.insert(TrayRecord(payload: payload))
         }
         try? context.save()
     }

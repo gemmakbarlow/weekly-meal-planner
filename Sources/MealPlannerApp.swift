@@ -7,7 +7,7 @@ struct MealPlannerApp: App {
 
     init() {
         do {
-            container = try ModelContainer(for: WeekPlanRecord.self)
+            container = try ModelContainer(for: WeekPlanRecord.self, TrayRecord.self)
         } catch {
             fatalError("Failed to create ModelContainer: \(error)")
         }

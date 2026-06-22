@@ -43,6 +43,5 @@ struct WeekProviderTests {
         let week = WeekPlan.empty(weekStart: date("2026-06-15T00:00:00Z"))
         #expect(week.days.map(\.weekday) == Weekday.allCases)
         #expect(week.days.allSatisfy { $0.content.isEmpty })
-        #expect(week.unassigned.isEmpty)
     }
 }
